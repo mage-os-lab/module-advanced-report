@@ -17,10 +17,6 @@ on:
 # in the quality job instead. .github/check-extension.json still gates the jobs below and
 # narrows the services each one gets.
 
-env:
-  # Default graycore mirror; serves magento/* without repo.magento.com credentials.
-  MAGENTO_REPOSITORY: https://mirror.mage-os.org/
-
 jobs:
   compute-matrix:
     runs-on: ubuntu-latest
@@ -30,8 +26,10 @@ jobs:
       # resolve-check-config reads .github/check-extension.json from the workspace.
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/supported-version@v8.11.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.3.0
         id: supported-version
+        with:
+          project: ecosystem
 
       # Keep only entries matching the module PHP constraint (~8.3 || ~8.4 || ~8.5).
       # 2.4.7-p10 stays in: its league/flysystem 2.x is flagged by advisory PKSA-w9tt-7782-78jx and
@@ -51,7 +49,7 @@ jobs:
           MATRIX: ${{ steps.matrix.outputs.matrix }}
         run: echo "$MATRIX"
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v8.11.0
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.3.0
         id: resolve
         with:
           kind: extension
@@ -160,14 +158,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
           magento_version: ${{ matrix.magento }}
-          magento_repository: ${{ env.MAGENTO_REPOSITORY }}
+          magento_repository: ${{ matrix.repository }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
       # Advisory PKSA-w9tt-7782-78jx blocks Magento 2.4.7-p10 (league/flysystem 2.x, no fixed 2.x exists).
@@ -198,7 +196,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -210,7 +208,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.3.0
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 
@@ -225,14 +223,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
           magento_version: ${{ matrix.magento }}
-          magento_repository: ${{ env.MAGENTO_REPOSITORY }}
+          magento_repository: ${{ matrix.repository }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
       # Advisory PKSA-w9tt-7782-78jx blocks Magento 2.4.7-p10 (league/flysystem 2.x, no fixed 2.x exists).
@@ -263,7 +261,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -304,14 +302,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
           magento_version: ${{ matrix.magento }}
-          magento_repository: ${{ env.MAGENTO_REPOSITORY }}
+          magento_repository: ${{ matrix.repository }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
       # Advisory PKSA-w9tt-7782-78jx blocks Magento 2.4.7-p10 (league/flysystem 2.x, no fixed 2.x exists).
@@ -342,7 +340,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -354,7 +352,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/get-magento-version@v8.11.0
+      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.3.0
         id: magento-version
         with:
           working-directory: ${{ steps.setup-magento.outputs.path }}
