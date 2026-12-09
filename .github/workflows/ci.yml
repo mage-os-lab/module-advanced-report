@@ -398,6 +398,15 @@ jobs:
           sed -i "s/'elasticsearch-host' => 'localhost'/'elasticsearch-host' => '127.0.0.1'/" etc/install-config-mysql.php.dist
           sed -i "s/'amqp-host' => 'localhost'/'amqp-host' => '127.0.0.1'/" etc/install-config-mysql.php.dist
 
+      # Editions without the Amqp module (mage-os/project-minimal-edition ships only framework-amqp) have no
+      # `--amqp-*` options on setup:install, which then fails with `The "--amqp-host" option does not exist.`
+      - name: Drop AMQP settings when the Amqp module is missing
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: |
+          if ! compgen -G "vendor/*/module-amqp" > /dev/null; then
+            sed -i "/'amqp-/d" dev/tests/integration/etc/install-config-mysql.php.dist
+          fi
+
       # Only the entry with `table_prefix` installs with `db-prefix`; the dist file ships `'db-prefix' => ''`.
       - name: Set the table prefix
         if: ${{ matrix.table_prefix }}
