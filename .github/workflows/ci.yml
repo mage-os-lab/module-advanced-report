@@ -86,6 +86,11 @@ jobs:
       # - integration: the 2.4.7 test framework (TestCaseProperties::endTestSuite) sets every test property
       #   to null after each class, which fails on the non-nullable typed properties of Test/Integration.
       #
+      # mage-os/project-minimal-edition is dropped from integration_test; compile-extension and unit-test-extension
+      # keep it. The edition ships no shipping carriers (OfflineShipping), no MSI modules and no
+      # spomky-labs/aes-key-wrap, which the checkout, customer, inventory and admin JWT fixtures of
+      # Test/Integration need.
+      #
       # integration_test: since graycore v9 every resolved entry runs on MariaDB (`services.mariadb`). Two kinds
       # of entries are added, each copied from a resolved entry:
       # - a MySQL entry for each Magento Open Source release: `services.mariadb` becomes `services.mysql`, with
@@ -116,6 +121,7 @@ jobs:
             )
             | (.integration_test.matrix // empty) |= (
               drop247
+              | .include |= map(select((.magento | tostring | startswith("mage-os/project-minimal-edition")) | not))
               | .include as $base
               | {include: ($base + [
                   $base[]
@@ -397,15 +403,6 @@ jobs:
           sed -i "s/'db-password' => '123123q'/'db-password' => 'password'/" etc/install-config-mysql.php.dist
           sed -i "s/'elasticsearch-host' => 'localhost'/'elasticsearch-host' => '127.0.0.1'/" etc/install-config-mysql.php.dist
           sed -i "s/'amqp-host' => 'localhost'/'amqp-host' => '127.0.0.1'/" etc/install-config-mysql.php.dist
-
-      # Editions without the Amqp module (mage-os/project-minimal-edition ships only framework-amqp) have no
-      # `--amqp-*` options on setup:install, which then fails with `The "--amqp-host" option does not exist.`
-      - name: Drop AMQP settings when the Amqp module is missing
-        working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: |
-          if ! compgen -G "vendor/*/module-amqp" > /dev/null; then
-            sed -i "/'amqp-/d" dev/tests/integration/etc/install-config-mysql.php.dist
-          fi
 
       # Only the entry with `table_prefix` installs with `db-prefix`; the dist file ships `'db-prefix' => ''`.
       - name: Set the table prefix
