@@ -23,6 +23,12 @@ use MageOS\AdvancedReport\Model\Query\ReportRequestFactory;
  */
 final readonly class ReportTestRunner
 {
+    /**
+     * Password for admin users created by the User fixture: Mage-OS requires at least 12 characters, longer than
+     * the test framework's `Bootstrap::ADMIN_PASSWORD`. Pass it as the fixture `password` and log in with it.
+     */
+    public const string USER_PASSWORD = 'AdvancedReport-Test-1';
+
     private ReportRunnerInterface $runner;
     private ReportRequestFactory $requestFactory;
     private PresetRequestBuilder $presetRequestBuilder;
@@ -42,17 +48,17 @@ final readonly class ReportTestRunner
      */
     public function login(): void
     {
-        $this->loginAs(TestBootstrap::ADMIN_NAME);
+        $this->loginAs(TestBootstrap::ADMIN_NAME, TestBootstrap::ADMIN_PASSWORD);
     }
 
     /**
      * Logs in a restricted admin and resets the runtime ACL: the ACL object is built once per process and
      * does not know roles created by fixtures afterwards. Call inside the test method, not in `setUp()`.
      */
-    public function loginAs(string $username): void
+    public function loginAs(string $username, string $password = self::USER_PASSWORD): void
     {
         $objectManager = Bootstrap::getObjectManager();
-        $objectManager->get(Auth::class)->login($username, TestBootstrap::ADMIN_PASSWORD);
+        $objectManager->get(Auth::class)->login($username, $password);
         $objectManager->get(AclBuilder::class)->resetRuntimeAcl();
     }
 
