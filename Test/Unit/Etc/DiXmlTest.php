@@ -8,6 +8,7 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 use DOMXPath;
+use Magento\Sales\Model\Order\Creditmemo;
 use MageOS\AdvancedReport\Model\Rma\Config\RmaDefinitionSource;
 use MageOS\AdvancedReport\Test\Unit\Helper\XPathTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -114,7 +115,7 @@ final class DiXmlTest extends TestCase
             foreach (['canceled' => 'STATE_CANCELED', 'open' => 'STATE_OPEN'] as $itemName => $constant) {
                 $item = $this->element($xpath, 'item[@name="' . $itemName . '"]', $states);
                 self::assertSame('const', $item->getAttribute('xsi:type'));
-                self::assertSame('Magento\\Sales\\Model\\Order\\Creditmemo::' . $constant, trim($item->textContent));
+                self::assertSame(Creditmemo::class . '::' . $constant, trim($item->textContent));
             }
         }
     }

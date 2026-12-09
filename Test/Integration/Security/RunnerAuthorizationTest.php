@@ -83,9 +83,9 @@ final class RunnerAuthorizationTest extends TestCase
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_a_%uniqid%', 'resources' => [
         ...self::BASE, 'MageOS_AdvancedReport::customers', 'Magento_Customer::manage',
     ]], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_b_%uniqid%', 'resources' => self::SALES_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRejectsADatasetTheRoleIsNotAllowedToQuery(): void
     {
         $this->runner->loginAs($this->userName('user2'));
@@ -104,9 +104,9 @@ final class RunnerAuthorizationTest extends TestCase
      */
     #[DataProvider('salesDatasetProvider')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_c_%uniqid%', 'resources' => self::MODULE_ONLY], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_d_%uniqid%', 'resources' => self::SALES_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRejectsSalesDatasetsWithoutSalesOrderPermission(string $dataset, array $metrics): void
     {
         $this->runner->loginAs($this->userName('user2'));
@@ -130,9 +130,9 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_e_%uniqid%', 'resources' => self::MODULE_ONLY], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_f_%uniqid%', 'resources' => self::CUSTOMERS_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRejectsTheCustomersDatasetWithoutCustomerManagePermission(): void
     {
         $this->runner->loginAs($this->userName('user2'));
@@ -144,9 +144,9 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_g_%uniqid%', 'resources' => self::MODULE_ONLY], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_h_%uniqid%', 'resources' => self::STOCK_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRejectsTheStockDatasetWithoutCatalogProductsPermission(): void
     {
         $this->runner->loginAs($this->userName('user2'));
@@ -158,9 +158,9 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_i_%uniqid%', 'resources' => self::MODULE_ONLY], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_j_%uniqid%', 'resources' => self::SALABLE_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRejectsTheSalableDatasetWithoutInventoryStockPermission(): void
     {
         $this->skipWithoutDataset('catalog_salable');
@@ -174,7 +174,7 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_k_%uniqid%', 'resources' => self::ALL_CORE], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     public function testItAllowsADatasetWhenModuleAndCorePermissionsAreGranted(): void
     {
         $this->runner->loginAs($this->userName('user'));
@@ -199,9 +199,9 @@ final class RunnerAuthorizationTest extends TestCase
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_l_%uniqid%', 'resources' => [
         ...self::BASE, 'MageOS_AdvancedReport::catalog', 'Magento_Catalog::products',
     ]], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_m_%uniqid%', 'resources' => self::ALL_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRunsLowStockCoverageWithoutSalesDataWhenSalesOrderPermissionIsMissing(): void
     {
         $this->runner->loginAs($this->userName('user2'));
@@ -215,27 +215,27 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_ds1_%uniqid%', 'resources' => self::STOCK_CORE], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_ds2_%uniqid%', 'resources' => self::ALL_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDeniesDeadStockWithoutSalesItemsAccess(): void
     {
         $this->assertStockPresetDeniedWithoutSalesItemsAccess('dead_stock');
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_ns1_%uniqid%', 'resources' => self::STOCK_CORE], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_ns2_%uniqid%', 'resources' => self::ALL_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDeniesNeverSoldWithoutSalesItemsAccess(): void
     {
         $this->assertStockPresetDeniedWithoutSalesItemsAccess('never_sold');
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_hs1_%uniqid%', 'resources' => self::STOCK_CORE], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_hs2_%uniqid%', 'resources' => self::ALL_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItHidesDeadStockAndNeverSoldFromTheReportListAndExplorationCatalogueWithoutSalesItemsAccess(): void
     {
         $this->runner->loginAs($this->userName('user2'));
@@ -249,9 +249,9 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_by1_%uniqid%', 'resources' => self::SALES_CORE], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_by2_%uniqid%', 'resources' => self::SALES_ORDER_VIEW], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDeniesABirthYearReportToAnAdminWithSalesOrderButWithoutOrderView(): void
     {
         $dimensions = [['code' => 'birth_year', 'granularity' => null]];
@@ -275,9 +275,9 @@ final class RunnerAuthorizationTest extends TestCase
 
     #[Cache('advanced_report', true)]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_n_%uniqid%', 'resources' => self::CACHE_ALLOWED], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_o_%uniqid%', 'resources' => self::CACHE_ALLOWED], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItServesACachedResultToTheSameUserAndToAUserWithIdenticalPermissions(): void
     {
         $this->runner->loginAs($this->userName('user'));
@@ -294,9 +294,9 @@ final class RunnerAuthorizationTest extends TestCase
 
     #[Cache('advanced_report', true)]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_p_%uniqid%', 'resources' => self::CACHE_ALLOWED], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_q_%uniqid%', 'resources' => self::SALES_CORE], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDoesNotServeACachedResultToARoleWithDifferentPermissions(): void
     {
         $this->runner->loginAs($this->userName('user'));
@@ -312,9 +312,9 @@ final class RunnerAuthorizationTest extends TestCase
 
     #[Cache('advanced_report', true)]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_r_%uniqid%', 'resources' => self::CACHE_ALLOWED], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_s_%uniqid%', 'resources' => self::MODULE_ONLY], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItRejectsADeniedRequestEvenWhenACachedResultExists(): void
     {
         $this->runner->loginAs($this->userName('user'));
@@ -351,27 +351,27 @@ final class RunnerAuthorizationTest extends TestCase
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cs1_%uniqid%', 'resources' => self::CARTS_NO_SALES], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cs2_%uniqid%', 'resources' => self::CARTS_FULL], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDeniesRunningACartPresetWithoutTheMagentoSalesSalesOrderResource(): void
     {
         $this->assertCartPresetDeniedWithoutPermissions();
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cm1_%uniqid%', 'resources' => self::CARTS_NO_MODULE], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cm2_%uniqid%', 'resources' => self::CARTS_FULL], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDeniesRunningACartPresetWithoutTheMageOSAdvancedReportCartsResource(): void
     {
         $this->assertCartPresetDeniedWithoutPermissions();
     }
 
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_ca1_%uniqid%', 'resources' => self::CARTS_NO_ABANDONED], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_ca2_%uniqid%', 'resources' => self::CARTS_FULL], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     public function testItDeniesRunningACartPresetWithoutTheMagentoReportsAbandonedResource(): void
     {
         $this->assertCartPresetDeniedWithoutPermissions();
@@ -379,11 +379,11 @@ final class RunnerAuthorizationTest extends TestCase
 
     #[Cache('advanced_report', true)]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cc1_%uniqid%', 'resources' => self::CARTS_FULL], 'role')]
-    #[DataFixture(User::class, ['role_id' => '$role.id$'], 'user')]
+    #[DataFixture(User::class, ['role_id' => '$role.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cc2_%uniqid%', 'resources' => self::CARTS_FULL], 'role2')]
-    #[DataFixture(User::class, ['role_id' => '$role2.id$'], 'user2')]
+    #[DataFixture(User::class, ['role_id' => '$role2.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user2')]
     #[DataFixture(Role::class, ['role_name' => 'ar_runner_cc3_%uniqid%', 'resources' => self::CARTS_NO_SALES], 'role3')]
-    #[DataFixture(User::class, ['role_id' => '$role3.id$'], 'user3')]
+    #[DataFixture(User::class, ['role_id' => '$role3.id$', 'password' => ReportTestRunner::USER_PASSWORD], 'user3')]
     public function testItGivesAdminsWithDifferentCartPermissionsDifferentCacheEntries(): void
     {
         $fingerprints = [];

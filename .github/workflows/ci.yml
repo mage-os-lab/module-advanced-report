@@ -18,8 +18,29 @@ on:
 # narrows the services each one gets.
 
 env:
-  # Default graycore mirror; serves magento/* without repo.magento.com credentials.
-  MAGENTO_REPOSITORY: https://mirror.mage-os.org/
+  # Composer advisories ignored by the "Ignore known Composer advisories" step of each Magento install.
+  IGNORED_ADVISORIES: >-
+    [
+      "PKSA-w9tt-7782-78jx",
+      "PKSA-v91r-5yvq-6fb3",
+      "PKSA-nw7t-jkd4-nbqj",
+      "PKSA-2b4f-stn9-2hjs",
+      "PKSA-vc9n-yswj-ynsd",
+      "PKSA-q7jt-dsmx-j2vm",
+      "PKSA-334s-8tms-ycxf",
+      "PKSA-274g-2cxk-72nf",
+      "PKSA-6pzp-56x9-ffnd",
+      "PKSA-7khn-c6ky-f3tv",
+      "PKSA-j9d9-j4ns-73qk",
+      "PKSA-dtyd-1vf2-gvmh",
+      "PKSA-hn33-6cqt-4fmk",
+      "PKSA-b5y2-7yg9-tztk",
+      "PKSA-wk1h-k736-nt9j",
+      "PKSA-ztxk-m2k2-bkgv",
+      "PKSA-m2bn-5kyy-vzsk",
+      "PKSA-p7vh-1fk6-znth",
+      "PKSA-815n-fyy9-rqkd"
+    ]
 
 jobs:
   compute-matrix:
@@ -30,13 +51,15 @@ jobs:
       # resolve-check-config reads .github/check-extension.json from the workspace.
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/supported-version@v8.11.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.3.0
         id: supported-version
+        with:
+          project: ecosystem
 
       # Keep only entries matching the module PHP constraint (~8.3 || ~8.4 || ~8.5).
-      # 2.4.7-p10 stays in: its league/flysystem 2.x is flagged by advisory PKSA-w9tt-7782-78jx and
-      # Composer blocks it, which is handled per install by the "Ignore known Composer advisory" step
-      # of each job that builds a Magento install.
+      # 2.4.7-p10 and 2.4.8-p5 stay in: Composer blocks some of their dependencies (league/flysystem 2.x,
+      # web-token/jwt-framework 3.x) on security advisories, which is handled per install by the
+      # "Ignore known Composer advisories" step of each job that builds a Magento install.
       - id: matrix
         env:
           MATRIX: ${{ steps.supported-version.outputs.matrix }}
@@ -51,7 +74,7 @@ jobs:
           MATRIX: ${{ steps.matrix.outputs.matrix }}
         run: echo "$MATRIX"
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v8.11.0
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.3.0
         id: resolve
         with:
           kind: extension
@@ -63,17 +86,23 @@ jobs:
       # - integration: the 2.4.7 test framework (TestCaseProperties::endTestSuite) sets every test property
       #   to null after each class, which fails on the non-nullable typed properties of Test/Integration.
       #
-      # integration_test also gets one MariaDB 11.4 entry for 2.4.9, copied from the resolved entry with only
-      # services.mysql.image and its health check swapped (mariadb images have no mysqladmin; they accept the
-      # MYSQL_* env vars, so the service name and the install-config seds stay unchanged).
+      # mage-os/project-minimal-edition is dropped from integration_test; compile-extension and unit-test-extension
+      # keep it. The edition ships no shipping carriers (OfflineShipping), no MSI modules and no
+      # spomky-labs/aes-key-wrap, which the checkout, customer, inventory and admin JWT fixtures of
+      # Test/Integration need.
+      #
+      # integration_test: since graycore v9 every resolved entry runs on MariaDB (`services.mariadb`). Two kinds
+      # of entries are added, each copied from a resolved entry:
+      # - a MySQL entry for each Magento Open Source release: `services.mariadb` becomes `services.mysql`, with
+      #   the entry's own `mysql` image (default mysql:8.4) and a mysqladmin health check. The service keeps the
+      #   MYSQL_* env vars and port 3306, so the install-config seds stay unchanged.
+      # - one Magento 2.4.9 entry with `table_prefix: pre_`, so the "Set the table prefix" step of the job
+      #   installs Magento with `db-prefix` and the suite proves that no query depends on an empty
+      #   `db/table_prefix`.
       # The matrix drops its `magento` axis and lists everything under `include`: with the axis, include
       # entries sharing a `magento` value would overwrite each other's `services`.
       #
-      # One more 2.4.9 MySQL entry carries `table_prefix: pre_`: copied from the resolved entry with that single
-      # flag added, so the "Set the table prefix" step of the job installs Magento with `db-prefix` and the suite
-      # proves that no query depends on an empty `db/table_prefix`.
-      #
-      # The MariaDB entry runs on ubuntu-24.04 instead of ubuntu-latest (26.04): the 26.04 MySQL 8.4 client
+      # MariaDB entries run on ubuntu-24.04 instead of ubuntu-latest (26.04): the 26.04 MySQL 8.4 client
       # makes mysqldump query information_schema.COLUMN_STATISTICS, which MariaDB lacks (the test framework
       # adds --column-statistics=0 only for 8.0 clients).
       - id: final
@@ -83,6 +112,8 @@ jobs:
           echo "resolved=$(jq -c '
             def drop247:
               .include |= map(select((.version | tostring | startswith("2.4.7")) | not));
+            def magento_os:
+              .magento | tostring | startswith("magento/");
             (.["unit-test-extension"].matrix // empty) |= (
               drop247
               | .include as $kept
@@ -90,29 +121,25 @@ jobs:
             )
             | (.integration_test.matrix // empty) |= (
               drop247
+              | .include |= map(select((.magento | tostring | startswith("mage-os/project-minimal-edition")) | not))
               | .include as $base
-              | def mariadb:
-                  if startswith("2.4.9") then "mariadb:11.4" else empty end;
-                def prefixed:
-                  if startswith("2.4.9") then "pre_" else empty end;
-                {include: ($base + [
+              | {include: ($base + [
                   $base[]
-                  | select(.services.mysql)
-                  | (.version | tostring | mariadb) as $image
-                  | .services.mysql |= (
-                      .image = $image
-                      | .options = "--health-cmd=\"healthcheck.sh --connect --innodb_initialized\" --health-interval=10s --health-timeout=5s --health-retries=10"
+                  | select(.services.mariadb and magento_os)
+                  | (.mysql // "mysql:8.4") as $image
+                  | .services |= (
+                      (.mysql = (.mariadb + {
+                        image: $image,
+                        options: "--health-cmd=\"mysqladmin ping\" --health-interval=10s --health-timeout=5s --health-retries=10"
+                      }))
+                      | del(.mariadb)
                     )
                 ] + [
                   $base[]
-                  | select(.services.mysql)
-                  | (.version | tostring | prefixed) as $prefix
-                  | .table_prefix = $prefix
+                  | select(magento_os and (.version | tostring | startswith("2.4.9")))
+                  | .table_prefix = "pre_"
                 ])}
-              | .include |= map(
-                  if (.services.mysql.image // "" | startswith("mariadb"))
-                  then .os = "ubuntu-24.04" else . end
-                )
+              | .include |= map(if .services.mariadb then .os = "ubuntu-24.04" else . end)
             )
           ' <<< "$RESOLVED")" >> "$GITHUB_OUTPUT"
 
@@ -160,23 +187,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
           magento_version: ${{ matrix.magento }}
-          magento_repository: ${{ env.MAGENTO_REPOSITORY }}
+          magento_repository: ${{ matrix.repository }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
-      # Advisory PKSA-w9tt-7782-78jx blocks Magento 2.4.7-p10 (league/flysystem 2.x, no fixed 2.x exists).
+      # Known advisories block older supported Magento releases, which pin vulnerable majors with no fixed
+      # release in range:
+      # - PKSA-w9tt-7782-78jx: league/flysystem 2.x (Magento 2.4.7).
+      # - the other IDs: web-token/jwt-framework 3.x (Magento 2.4.7 and 2.4.8).
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
-      # `composer require` below. Ignore this one advisory in the CI install only (never in the module
-      # composer.json; security blocking itself stays on). Harmless on 2.4.8+.
-      - name: Ignore known Composer advisory
+      # `composer require` below. Ignore these advisories in the CI install only (never in the module
+      # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore '["PKSA-w9tt-7782-78jx"]'
+        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -198,7 +228,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -210,7 +240,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.3.0
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 
@@ -225,23 +255,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
           magento_version: ${{ matrix.magento }}
-          magento_repository: ${{ env.MAGENTO_REPOSITORY }}
+          magento_repository: ${{ matrix.repository }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
-      # Advisory PKSA-w9tt-7782-78jx blocks Magento 2.4.7-p10 (league/flysystem 2.x, no fixed 2.x exists).
+      # Known advisories block older supported Magento releases, which pin vulnerable majors with no fixed
+      # release in range:
+      # - PKSA-w9tt-7782-78jx: league/flysystem 2.x (Magento 2.4.7).
+      # - the other IDs: web-token/jwt-framework 3.x (Magento 2.4.7 and 2.4.8).
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
-      # `composer require` below. Ignore this one advisory in the CI install only (never in the module
-      # composer.json; security blocking itself stays on). Harmless on 2.4.8+.
-      - name: Ignore known Composer advisory
+      # `composer require` below. Ignore these advisories in the CI install only (never in the module
+      # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore '["PKSA-w9tt-7782-78jx"]'
+        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -263,7 +296,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -293,7 +326,7 @@ jobs:
 
   # Test/Integration inside a Magento install, with the services from the matrix.
   integration-test:
-    name: Integration (${{ matrix.version }}, ${{ matrix.services.mysql.image }}${{ matrix.table_prefix && format(', prefix {0}', matrix.table_prefix) || '' }})
+    name: Integration (${{ matrix.version }}, ${{ matrix.services.mysql.image || matrix.services.mariadb.image }}${{ matrix.table_prefix && format(', prefix {0}', matrix.table_prefix) || '' }})
     needs: compute-matrix
     if: ${{ fromJSON(needs.compute-matrix.outputs.resolved)['integration_test'].enabled != false }}
     runs-on: ${{ matrix.os }}
@@ -304,23 +337,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
           magento_version: ${{ matrix.magento }}
-          magento_repository: ${{ env.MAGENTO_REPOSITORY }}
+          magento_repository: ${{ matrix.repository }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
-      # Advisory PKSA-w9tt-7782-78jx blocks Magento 2.4.7-p10 (league/flysystem 2.x, no fixed 2.x exists).
+      # Known advisories block older supported Magento releases, which pin vulnerable majors with no fixed
+      # release in range:
+      # - PKSA-w9tt-7782-78jx: league/flysystem 2.x (Magento 2.4.7).
+      # - the other IDs: web-token/jwt-framework 3.x (Magento 2.4.7 and 2.4.8).
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
-      # `composer require` below. Ignore this one advisory in the CI install only (never in the module
-      # composer.json; security blocking itself stays on). Harmless on 2.4.8+.
-      - name: Ignore known Composer advisory
+      # `composer require` below. Ignore these advisories in the CI install only (never in the module
+      # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore '["PKSA-w9tt-7782-78jx"]'
+        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -342,7 +378,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -354,7 +390,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/get-magento-version@v8.11.0
+      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.3.0
         id: magento-version
         with:
           working-directory: ${{ steps.setup-magento.outputs.path }}
