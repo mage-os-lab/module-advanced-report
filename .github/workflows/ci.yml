@@ -170,7 +170,7 @@ jobs:
       - run: composer test:xml
 
       # ESLint resolves the Magento coding standard config from vendor/, so it runs after composer install.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '20'
       - run: npm install --no-audit --no-fund
