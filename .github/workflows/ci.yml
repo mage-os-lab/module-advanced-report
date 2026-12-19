@@ -204,9 +204,16 @@ jobs:
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
       # `composer require` below. Ignore these advisories in the CI install only (never in the module
       # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      # Merged into the audit.ignore that fix-magento-install already wrote (e.g. predis/predis 2.x), never
+      # overwriting it.
       - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
+        run: |
+          merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
+            def as_object: if type == "array" then map({key: ., value: {}}) | from_entries else . end;
+            ($ours | as_object) + (.config.audit.ignore // {} | as_object)
+          ' composer.json)
+          composer config --json audit.ignore "$merged"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -272,9 +279,16 @@ jobs:
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
       # `composer require` below. Ignore these advisories in the CI install only (never in the module
       # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      # Merged into the audit.ignore that fix-magento-install already wrote (e.g. predis/predis 2.x), never
+      # overwriting it.
       - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
+        run: |
+          merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
+            def as_object: if type == "array" then map({key: ., value: {}}) | from_entries else . end;
+            ($ours | as_object) + (.config.audit.ignore // {} | as_object)
+          ' composer.json)
+          composer config --json audit.ignore "$merged"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -354,9 +368,16 @@ jobs:
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
       # `composer require` below. Ignore these advisories in the CI install only (never in the module
       # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      # Merged into the audit.ignore that fix-magento-install already wrote (e.g. predis/predis 2.x), never
+      # overwriting it.
       - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
+        run: |
+          merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
+            def as_object: if type == "array" then map({key: ., value: {}}) | from_entries else . end;
+            ($ours | as_object) + (.config.audit.ignore // {} | as_object)
+          ' composer.json)
+          composer config --json audit.ignore "$merged"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
