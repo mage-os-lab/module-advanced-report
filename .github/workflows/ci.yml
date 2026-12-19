@@ -51,7 +51,7 @@ jobs:
       # resolve-check-config reads .github/check-extension.json from the workspace.
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.3.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0
         id: supported-version
         with:
           project: ecosystem
@@ -74,7 +74,7 @@ jobs:
           MATRIX: ${{ steps.matrix.outputs.matrix }}
         run: echo "$MATRIX"
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.3.0
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.5.0
         id: resolve
         with:
           kind: extension
@@ -187,7 +187,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -228,7 +228,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -240,7 +240,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.5.0
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 
@@ -255,7 +255,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -296,7 +296,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -337,7 +337,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -378,7 +378,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -390,7 +390,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.3.0
+      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.5.0
         id: magento-version
         with:
           working-directory: ${{ steps.setup-magento.outputs.path }}
