@@ -210,7 +210,7 @@ jobs:
         working-directory: ${{ steps.setup-magento.outputs.path }}
         run: |
           merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
-            def as_object: if type == "array" then map({key: ., value: {}}) | from_entries else . end;
+            def as_object: if type == "array" then map({key: ., value: "Ignored in module CI install only"}) | from_entries else . end;
             ($ours | as_object) + (.config.audit.ignore // {} | as_object)
           ' composer.json)
           composer config --json audit.ignore "$merged"
@@ -285,7 +285,7 @@ jobs:
         working-directory: ${{ steps.setup-magento.outputs.path }}
         run: |
           merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
-            def as_object: if type == "array" then map({key: ., value: {}}) | from_entries else . end;
+            def as_object: if type == "array" then map({key: ., value: "Ignored in module CI install only"}) | from_entries else . end;
             ($ours | as_object) + (.config.audit.ignore // {} | as_object)
           ' composer.json)
           composer config --json audit.ignore "$merged"
@@ -374,7 +374,7 @@ jobs:
         working-directory: ${{ steps.setup-magento.outputs.path }}
         run: |
           merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
-            def as_object: if type == "array" then map({key: ., value: {}}) | from_entries else . end;
+            def as_object: if type == "array" then map({key: ., value: "Ignored in module CI install only"}) | from_entries else . end;
             ($ours | as_object) + (.config.audit.ignore // {} | as_object)
           ' composer.json)
           composer config --json audit.ignore "$merged"
