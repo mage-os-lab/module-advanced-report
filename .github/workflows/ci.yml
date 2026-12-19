@@ -51,7 +51,7 @@ jobs:
       # resolve-check-config reads .github/check-extension.json from the workspace.
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.3.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0
         id: supported-version
         with:
           project: ecosystem
@@ -74,7 +74,7 @@ jobs:
           MATRIX: ${{ steps.matrix.outputs.matrix }}
         run: echo "$MATRIX"
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.3.0
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.5.0
         id: resolve
         with:
           kind: extension
@@ -187,7 +187,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -204,9 +204,16 @@ jobs:
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
       # `composer require` below. Ignore these advisories in the CI install only (never in the module
       # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      # Merged into the audit.ignore that fix-magento-install already wrote (e.g. predis/predis 2.x), never
+      # overwriting it.
       - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
+        run: |
+          merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
+            def as_object: if type == "array" then map({key: ., value: "Ignored in module CI install only"}) | from_entries else . end;
+            ($ours | as_object) + (.config.audit.ignore // {} | as_object)
+          ' composer.json)
+          composer config --json audit.ignore "$merged"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -228,7 +235,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -240,7 +247,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.5.0
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 
@@ -255,7 +262,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -272,9 +279,16 @@ jobs:
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
       # `composer require` below. Ignore these advisories in the CI install only (never in the module
       # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      # Merged into the audit.ignore that fix-magento-install already wrote (e.g. predis/predis 2.x), never
+      # overwriting it.
       - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
+        run: |
+          merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
+            def as_object: if type == "array" then map({key: ., value: "Ignored in module CI install only"}) | from_entries else . end;
+            ($ours | as_object) + (.config.audit.ignore // {} | as_object)
+          ' composer.json)
+          composer config --json audit.ignore "$merged"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -296,7 +310,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -337,7 +351,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -354,9 +368,16 @@ jobs:
       # setup-magento only runs `create-project --no-install`, so the first dependency resolution is the
       # `composer require` below. Ignore these advisories in the CI install only (never in the module
       # composer.json; security blocking itself stays on). Harmless on releases that do not pull them in.
+      # Merged into the audit.ignore that fix-magento-install already wrote (e.g. predis/predis 2.x), never
+      # overwriting it.
       - name: Ignore known Composer advisories
         working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config --json audit.ignore "$IGNORED_ADVISORIES"
+        run: |
+          merged=$(jq -c --argjson ours "$IGNORED_ADVISORIES" '
+            def as_object: if type == "array" then map({key: ., value: "Ignored in module CI install only"}) | from_entries else . end;
+            ($ours | as_object) + (.config.audit.ignore // {} | as_object)
+          ' composer.json)
+          composer config --json audit.ignore "$merged"
 
       - name: Add extension repository
         working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -378,7 +399,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.3.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
         with:
           composer_cache_key: ${{ matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -390,7 +411,22 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.3.0
+      # colinmollenhour/cache-backend-file 1.4.9 reads tag files with a suppressed @fopen() that warns on a
+      # missing file. The integration framework of Magento 2.4.8 and older still installs an E_WARNING
+      # handler that calls the PHPUnit 9 API (getTestResultObject()), so under PHPUnit 10 that warning
+      # becomes an Error and every later test fails. Downgrade cache-backend-file below 1.4.9 only on
+      # installs whose test framework still has that handler (dev/tests exists only after install).
+      - name: Pin cache-backend-file for the PHPUnit 9 era test framework
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: |
+          if grep -q 'getTestResultObject' dev/tests/integration/framework/Magento/TestFramework/Event/Transaction.php; then
+            composer require 'colinmollenhour/cache-backend-file:<1.4.9'
+          fi
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+          COMPOSER_MIRROR_PATH_REPOS: 1
+
+      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.5.0
         id: magento-version
         with:
           working-directory: ${{ steps.setup-magento.outputs.path }}
