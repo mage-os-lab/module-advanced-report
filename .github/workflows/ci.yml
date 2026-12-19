@@ -411,6 +411,21 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
+      # colinmollenhour/cache-backend-file 1.4.9 reads tag files with a suppressed @fopen() that warns on a
+      # missing file. The integration framework of Magento 2.4.8 and older still installs an E_WARNING
+      # handler that calls the PHPUnit 9 API (getTestResultObject()), so under PHPUnit 10 that warning
+      # becomes an Error and every later test fails. Downgrade cache-backend-file below 1.4.9 only on
+      # installs whose test framework still has that handler (dev/tests exists only after install).
+      - name: Pin cache-backend-file for the PHPUnit 9 era test framework
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: |
+          if grep -q 'getTestResultObject' dev/tests/integration/framework/Magento/TestFramework/Event/Transaction.php; then
+            composer require 'colinmollenhour/cache-backend-file:<1.4.9'
+          fi
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+          COMPOSER_MIRROR_PATH_REPOS: 1
+
       - uses: graycoreio/github-actions-magento2/get-magento-version@v9.5.0
         id: magento-version
         with:
