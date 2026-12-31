@@ -114,7 +114,8 @@ Five customer dimensions are available on `sales_orders`, `customer_orders` and 
 ## `sales_items` (Order items)
 
 Grain: one row per top-level order item (implicit `top_level_item` filter). A configurable product is reported **once on
-the parent line** (the SKU dimension shows the child SKU, `parent_sku` groups to the configurable) with the **cost taken
+the parent line** (the SKU dimension shows the child SKU, `parent_sku` groups to the configurable, and falls
+back to the SKU stored on the order when the product was deleted) with the **cost taken
 from the child**. A bundle is reported on the **parent line only** with cost 0 (R06). `category_id` is a fan-out
 dimension (a product in several categories appears in each, R01): totals are not the sum of the rows and a warning is
 shown. A **filter** on the category is different: it is rendered as a correlated `EXISTS` (`NOT EXISTS` for `neq` and `nin`) instead of a join, so each line is counted once even when its product is in several of the selected categories. The same holds for `cart_items`. The sum of `sales_items.gross_sales` over the same orders equals `sales_orders.gross_sales`.

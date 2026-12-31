@@ -225,7 +225,7 @@
         </field>
         <field code="parent_sku" label="Parent SKU" type="string"
                description="SKU of the configurable parent, when the ordered item is a configurable child.">
-            <mysql expression="parent_product.sku" joins="parent_product"/>
+            <mysql expression="COALESCE(parent_product.sku, order_item.sku)" joins="parent_product"/>
         </field>
         <field code="status_id" label="Status" type="id">
             <mysql expression="rma.status_id" joins="rma"/>
@@ -435,7 +435,7 @@
         </field>
         <field code="parent_sku" label="Parent SKU" type="string"
                description="SKU of the configurable parent, when the ordered item is a configurable child.">
-            <mysql expression="parent_product.sku" joins="parent_product"/>
+            <mysql expression="COALESCE(parent_product.sku, main.sku)" joins="parent_product"/>
         </field>
         <field code="category_id" label="Category ID" type="id">
             <mysql expression="category.category_id" joins="category"/>

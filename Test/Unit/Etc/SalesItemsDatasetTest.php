@@ -19,6 +19,13 @@ final class SalesItemsDatasetTest extends TestCase
         self::assertSame(JoinCardinality::MANY, $dataset->joins['category']->cardinality);
     }
 
+    public function testItKeepsTheOrderedSkuOfDeletedProductsAsParentSku(): void
+    {
+        $field = $this->loadSalesItemsDataset()->getField('parent_sku');
+
+        self::assertSame('COALESCE(parent_product.sku, main.sku)', $field->sourceMappings['mysql']->expression);
+    }
+
     public function testItDeclaresSalesItemsChildJoinAsOne(): void
     {
         $dataset = $this->loadSalesItemsDataset();
