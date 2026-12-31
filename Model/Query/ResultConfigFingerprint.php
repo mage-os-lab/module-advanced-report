@@ -6,6 +6,7 @@ namespace MageOS\AdvancedReport\Model\Query;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use MageOS\AdvancedReport\Model\Config;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 
 /**
  * Snapshot of every setting that changes report results (not just their presentation), so it
@@ -19,6 +20,7 @@ class ResultConfigFingerprint
     public function __construct(
         private readonly Config $config,
         private readonly ScopeConfigInterface $scopeConfig,
+        private readonly CanceledStatuses $canceledStatuses,
     ) {
     }
 
@@ -38,6 +40,7 @@ class ResultConfigFingerprint
             'minQty' => (string) (float) $this->scopeConfig->getValue(self::XML_PATH_MIN_QTY),
             'abandonedAfterHours' => $this->config->getAbandonedAfterHours(),
             'recentCartHours' => $this->config->getRecentCartHours(),
+            'canceledStatuses' => $this->canceledStatuses->get(),
         ];
     }
 }

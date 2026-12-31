@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace MageOS\AdvancedReport\Model\Sales;
 
 use MageOS\AdvancedReport\Model\Config;
-use MageOS\AdvancedReport\Model\DataSource\Mysql\CountedStatusCondition;
 use MageOS\AdvancedReport\Model\DataSource\Mysql\ImplicitFilterPool;
 use MageOS\AdvancedReport\Model\Definition\Dataset;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Model\ResourceModel\OrderStatusLabels;
 
 /**
@@ -17,7 +17,8 @@ class CountedStatusesDescriber
 {
     public function __construct(
         private readonly Config $config,
-        private readonly OrderStatusLabels $orderStatusLabels
+        private readonly OrderStatusLabels $orderStatusLabels,
+        private readonly CanceledStatuses $canceledStatuses,
     ) {
     }
 
@@ -38,14 +39,20 @@ class CountedStatusesDescriber
         if ($statuses === []) {
             return (string) __(
                 'Counted orders: all statuses except %1',
-                $this->labelOf(CountedStatusCondition::DEFAULT_EXCLUDED_STATUS, $labels)
+                $this->labelsOf($this->canceledStatuses->get(), $labels)
             );
         }
 
-        return (string) __(
-            'Counted orders: %1',
-            implode(', ', array_map(fn (string $status): string => $this->labelOf($status, $labels), $statuses))
-        );
+        return (string) __('Counted orders: %1', $this->labelsOf($statuses, $labels));
+    }
+
+    /**
+     * @param string[] $statuses
+     * @param array<string,string> $labels
+     */
+    private function labelsOf(array $statuses, array $labels): string
+    {
+        return implode(', ', array_map(fn (string $status): string => $this->labelOf($status, $labels), $statuses));
     }
 
     /**

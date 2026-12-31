@@ -11,6 +11,7 @@ use MageOS\AdvancedReport\Model\Definition\Dataset;
 use MageOS\AdvancedReport\Model\Definition\Field;
 use MageOS\AdvancedReport\Model\Definition\FieldType;
 use MageOS\AdvancedReport\Model\Definition\SourceMapping;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Test\Unit\Helper\SelectTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -86,8 +87,10 @@ final class FirstOrderExpressionTest extends TestCase
         $config = $this->createStub(Config::class);
         $config->method('getCountedStatuses')->willReturn($statuses);
 
+        $canceledStatuses = $this->createStub(CanceledStatuses::class);
+        $canceledStatuses->method('get')->willReturn(['canceled']);
         return $this->normalizeSql(
-            (new FirstOrderExpression(new CountedStatusCondition($config), $this->createReportConnection($prefix)))
+            (new FirstOrderExpression(new CountedStatusCondition($config, $canceledStatuses), $this->createReportConnection($prefix)))
                 ->getExpression($this->dataset($alias), $this->createSqlAdapter())
         );
     }

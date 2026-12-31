@@ -17,6 +17,7 @@ use MageOS\AdvancedReport\Model\Query\DateRangeResolver;
 use MageOS\AdvancedReport\Model\Query\DateRangeType;
 use MageOS\AdvancedReport\Model\Query\ReportScope;
 use MageOS\AdvancedReport\Model\Query\ResolvedDateRange;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Model\Timezone\StoreTimezoneMap;
 use MageOS\AdvancedReport\Test\Unit\Helper\SelectTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -116,10 +117,12 @@ final class BundleChildUnitsLoaderTest extends TestCase
         $timezoneMap = $this->createStub(StoreTimezoneMap::class);
         $timezoneMap->method('toUtcRange')->willReturn(['from' => '2026-05-01 00:00:00', 'to' => '2026-05-31 00:00:00']);
 
+        $canceledStatuses = $this->createStub(CanceledStatuses::class);
+        $canceledStatuses->method('get')->willReturn(['canceled']);
         return new BundleChildUnitsLoader(
             new ReportConnection($resource, $config),
             $guardrails,
-            new CountedStatusCondition($config),
+            new CountedStatusCondition($config, $canceledStatuses),
             $resolver,
             $timezoneMap,
         );

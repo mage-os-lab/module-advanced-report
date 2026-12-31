@@ -7,6 +7,7 @@ namespace MageOS\AdvancedReport\Test\Unit\Model\Sales;
 use MageOS\AdvancedReport\Model\Config;
 use MageOS\AdvancedReport\Model\DataSource\Mysql\ImplicitFilterPool;
 use MageOS\AdvancedReport\Model\Definition\Dataset;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Model\ResourceModel\OrderStatusLabels;
 use MageOS\AdvancedReport\Model\Sales\CountedStatusesDescriber;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -28,7 +29,7 @@ final class CountedStatusesDescriberTest extends TestCase
     {
         $labels = $this->createMock(OrderStatusLabels::class);
         $labels->expects(self::never())->method('getLabels');
-        $describer = new CountedStatusesDescriber($this->config([]), $labels);
+        $describer = new CountedStatusesDescriber($this->config([]), $labels, $this->canceledStatuses());
 
         $describer->describe($this->dataset(false), []);
     }
@@ -57,7 +58,7 @@ final class CountedStatusesDescriberTest extends TestCase
     {
         $labels = $this->createMock(OrderStatusLabels::class);
         $labels->expects(self::once())->method('getLabels')->with(3)->willReturn(['complete' => 'Fatto']);
-        $describer = new CountedStatusesDescriber($this->config(['complete']), $labels);
+        $describer = new CountedStatusesDescriber($this->config(['complete']), $labels, $this->canceledStatuses());
 
         self::assertSame('Counted orders: Fatto', $describer->describe($this->dataset(true), [3]));
     }
@@ -66,7 +67,7 @@ final class CountedStatusesDescriberTest extends TestCase
     {
         $labels = $this->createMock(OrderStatusLabels::class);
         $labels->expects(self::exactly(2))->method('getLabels')->with(null)->willReturn([]);
-        $describer = new CountedStatusesDescriber($this->config(['complete']), $labels);
+        $describer = new CountedStatusesDescriber($this->config(['complete']), $labels, $this->canceledStatuses());
 
         $describer->describe($this->dataset(true), []);
         $describer->describe($this->dataset(true), [1, 2]);
@@ -82,6 +83,33 @@ final class CountedStatusesDescriberTest extends TestCase
         );
     }
 
+    public function testItAlsoNamesTheCustomStatusesOfCanceledOrders(): void
+    {
+        $labels = $this->createStub(OrderStatusLabels::class);
+        $labels->method('getLabels')->willReturn(['canceled' => 'Canceled', 'not_paid' => 'Not paid']);
+        $describer = new CountedStatusesDescriber(
+            $this->config([]),
+            $labels,
+            $this->canceledStatuses(['canceled', 'not_paid'])
+        );
+
+        self::assertSame(
+            'Counted orders: all statuses except Canceled, Not paid',
+            $describer->describe($this->dataset(true), [])
+        );
+    }
+
+    /**
+     * @param string[] $statuses
+     */
+    private function canceledStatuses(array $statuses = ['canceled']): CanceledStatuses
+    {
+        $canceled = $this->createStub(CanceledStatuses::class);
+        $canceled->method('get')->willReturn($statuses);
+
+        return $canceled;
+    }
+
     /**
      * @param string[] $statuses
      * @param array<string,string> $labelMap
@@ -91,7 +119,7 @@ final class CountedStatusesDescriberTest extends TestCase
         $labels = $this->createStub(OrderStatusLabels::class);
         $labels->method('getLabels')->willReturn($labelMap);
 
-        return new CountedStatusesDescriber($this->config($statuses), $labels);
+        return new CountedStatusesDescriber($this->config($statuses), $labels, $this->canceledStatuses());
     }
 
     /**

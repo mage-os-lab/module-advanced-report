@@ -40,6 +40,7 @@ use MageOS\AdvancedReport\Model\Query\ReportScope;
 use MageOS\AdvancedReport\Model\Query\ResolvedDateRange;
 use MageOS\AdvancedReport\Model\Query\ResolvedQuery;
 use MageOS\AdvancedReport\Model\Query\SortOrder;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Model\Timezone\StoreTimezoneMap;
 use MageOS\AdvancedReport\Test\Unit\Helper\SelectTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -764,13 +765,15 @@ final class SelectBuilderTest extends TestCase
         $guardrails->method('getMaxRows')->willReturn(100);
         $aggregates = new AggregateExpressionBuilder($resolver);
 
+        $canceledStatuses = $this->createStub(CanceledStatuses::class);
+        $canceledStatuses->method('get')->willReturn(['canceled']);
         return new SelectBuilder(
             new ReportConnection($resource, $config),
             new JoinRegistry(),
             $resolver,
             $aggregates,
             new DimensionExpressionBuilder($resolver, $strategy),
-            new ImplicitFilterPool(new CountedStatusCondition($config), $resolver),
+            new ImplicitFilterPool(new CountedStatusCondition($config, $canceledStatuses), $resolver),
             new UserFilterBuilder(),
             new DateScopeApplier($resolver, $dateMap ?? $map),
             new SortApplier($aggregates),

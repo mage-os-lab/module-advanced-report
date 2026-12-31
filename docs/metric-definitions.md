@@ -19,7 +19,8 @@ Test references use the form `Folder/ClassTest::method` and are relative to `Tes
 - **Counted statuses**: the order datasets (`sales_orders`, `customer_orders`, `sales_items`, and with MageOS_RMA
   `order_returns` and `order_item_returns`) apply the implicit
   `counted_status` filter. Config `mageos_advancedreport/sales/counted_statuses` is a comma-separated list of order
-  status codes; empty (default) means every status except `canceled`. Pinned per test method with `#[Config]`.
+  status codes; empty (default) means every status except `canceled` and the statuses
+  assigned only to the *Canceled* state. Pinned per test method with `#[Config]`.
   Counting `canceled` is possible: the order still counts in `orders`, but its monetary and unit components are
   netted to 0 by the cancel-aware formulas below.
 - **Date attribution**: the report date is the order `created_at`, converted to the store timezone before bucketing

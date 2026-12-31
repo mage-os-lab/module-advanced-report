@@ -7,6 +7,7 @@ namespace MageOS\AdvancedReport\Test\Unit\Model\Query;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use MageOS\AdvancedReport\Model\Config;
 use MageOS\AdvancedReport\Model\Query\ResultConfigFingerprint;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -26,6 +27,7 @@ final class ResultConfigFingerprintTest extends TestCase
                 'minQty' => '2.5',
                 'abandonedAfterHours' => 24,
                 'recentCartHours' => 48,
+                'canceledStatuses' => ['canceled', 'not_paid'],
             ],
             $fingerprint->get(),
         );
@@ -71,6 +73,9 @@ final class ResultConfigFingerprintTest extends TestCase
         $scopeConfig = $this->createStub(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnMap([['cataloginventory/item_options/min_qty', 'default', null, $minQty]]);
 
-        return new ResultConfigFingerprint($config, $scopeConfig);
+        $canceledStatuses = $this->createStub(CanceledStatuses::class);
+        $canceledStatuses->method('get')->willReturn(['canceled', 'not_paid']);
+
+        return new ResultConfigFingerprint($config, $scopeConfig, $canceledStatuses);
     }
 }
