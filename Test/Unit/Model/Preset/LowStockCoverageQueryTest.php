@@ -166,6 +166,25 @@ final class LowStockCoverageQueryTest extends TestCase
         self::assertSame(60.0, $result->rows[0]['metrics']['units_sold_30d']);
     }
 
+    public function testItReadsTheProductsSoldThatTheTruncatedStockQueryLeftOut(): void
+    {
+        $runner = $this->createStub(ReportRunnerInterface::class);
+        $runner->method('run')->willReturn(
+            $this->salesResult([['sku' => 'A', 'units' => 30.0], ['sku' => '9001', 'units' => 60.0]])
+        );
+        /** @var \ArrayObject<int,ResolvedQuery> $captured */
+        $captured = new \ArrayObject();
+        $query = $this->createQuery([['A', 10.0]], $runner, true, $captured, truncated: [['9001', 2.0]]);
+
+        $result = $query->execute($this->request([]), $this->resolvedQuery([]));
+
+        self::assertSame(['9001', 'A'], array_column(array_column($result->rows, 'dims_raw'), 'sku'));
+        self::assertSame(1.0, $result->rows[0]['metrics']['coverage_days']);
+        self::assertSame(2, $result->totalRowCount);
+        self::assertCount(2, $captured);
+        self::assertSame(['9001'], $captured[1]?->filters[0]->value);
+    }
+
     public function testItPropagatesTheTruncationWarningWhenTheInnerStockQueryHitsMaxRows(): void
     {
         $warning = 'Results were truncated to the first 5000 rows. Narrow the date range or add filters.';
@@ -224,6 +243,7 @@ final class LowStockCoverageQueryTest extends TestCase
      * @param string[] $stockWarnings Warnings of the stock source.
      * @param array<string,float> $bundleUnits Units sold inside bundles, by SKU.
      * @param string[] $bundleWarnings
+     * @param array<int,array{0:string,1:float}> $truncated Stock found only when its SKUs are asked for.
      */
     private function createQuery(
         array $stock,
@@ -234,21 +254,26 @@ final class LowStockCoverageQueryTest extends TestCase
         array $stockWarnings = [],
         array $bundleUnits = [],
         array $bundleWarnings = [],
+        array $truncated = [],
     ): LowStockCoverageQuery {
-        $rows = array_map(
+        $toRows = static fn (array $items): array => array_map(
             static fn (array $item): array => [
                 'dims' => ['sku' => $item[0]] + (isset($products[$item[0]]) ? ['product_id' => $products[$item[0]][0]] : []),
                 'dims_raw' => ['sku' => $item[0]] + (isset($products[$item[0]]) ? ['product_id' => $products[$item[0]][1]] : []),
                 'metrics' => ['qty_on_hand' => $item[1]],
             ],
-            $stock
+            $items
         );
+        $total = \count($stock) + \count($truncated);
         $source = $this->createStub(DataSourceInterface::class);
         $source->method('execute')->willReturnCallback(
-            static function (ReportRequestInterface $request, ResolvedQuery $query) use ($rows, $captured, $stockWarnings): RawResult {
+            static function (ReportRequestInterface $request, ResolvedQuery $query) use ($toRows, $stock, $truncated, $total, $captured, $stockWarnings): RawResult {
                 $captured?->append($query);
 
-                return new RawResult($rows, ['metrics' => []], \count($rows), $stockWarnings, ['sql_query_count' => 3]);
+                $rows = $toRows($query->filters === [] ? $stock : $truncated);
+                $count = $query->filters === [] ? $total : \count($rows);
+
+                return new RawResult($rows, ['metrics' => []], $count, $stockWarnings, ['sql_query_count' => 3]);
             }
         );
         $pool = $this->createStub(DataSourcePool::class);
