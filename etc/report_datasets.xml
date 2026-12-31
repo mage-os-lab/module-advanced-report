@@ -429,8 +429,8 @@
             <mysql expression="main.sku"/>
         </field>
         <field code="parent_sku" label="Parent SKU" type="string"
-               description="SKU of the configurable parent, when the ordered item is a configurable child.">
-            <mysql expression="parent_product.sku" joins="parent_product"/>
+               description="SKU of the configurable parent, when the ordered item is a configurable child; the ordered SKU when the product was deleted.">
+            <mysql expression="COALESCE(parent_product.sku, main.sku)" joins="parent_product"/>
         </field>
         <field code="category_id" label="Category ID" type="id">
             <mysql expression="category.category_id" joins="category"/>
