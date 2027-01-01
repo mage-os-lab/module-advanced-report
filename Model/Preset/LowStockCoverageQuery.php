@@ -11,7 +11,9 @@ use MageOS\AdvancedReport\Api\ReportRunnerInterface;
 use MageOS\AdvancedReport\Model\Config;
 use MageOS\AdvancedReport\Model\DataSource\DataSourcePool;
 use MageOS\AdvancedReport\Model\Definition\DefinitionRegistry;
+use MageOS\AdvancedReport\Model\Definition\FilterOperator;
 use MageOS\AdvancedReport\Model\Query\DimensionSelection;
+use MageOS\AdvancedReport\Model\Query\FilterCondition;
 use MageOS\AdvancedReport\Model\Query\NoSourceAvailableException;
 use MageOS\AdvancedReport\Model\Query\RawResult;
 use MageOS\AdvancedReport\Model\Query\ReportRequestFactory;
@@ -30,6 +32,7 @@ class LowStockCoverageQuery implements PresetQueryInterface
 {
     private const int SALES_WINDOW_DAYS = 30;
     private const string SALES_DATASET = 'sales_items';
+    private const int SKU_BATCH = 1000;
     private const string STOCK_SOURCE = 'mysql';
 
     public function __construct(
@@ -59,6 +62,13 @@ class LowStockCoverageQuery implements PresetQueryInterface
             );
         }
 
+        if ($unitsSold && $stock->totalRowCount > \count($stockRows)) {
+            // the stock query stopped at max_rows, in SKU order: read the products sold it left out, the only ones
+            // with a coverage
+            $missing = $this->loadMissingStock($request, $resolvedQuery, $stockRows, $unitsSold, $statements);
+            array_push($stockRows, ...$missing);
+        }
+
         $rows = [];
         foreach ($stockRows as $stockRow) {
             $sku = (string) $stockRow['dims_raw']['sku'];
@@ -68,6 +78,8 @@ class LowStockCoverageQuery implements PresetQueryInterface
             }
         }
         usort($rows, $this->compareCoverage(...));
+        // the stock read by SKU comes on top of max_rows: keep the lowest coverage, as the truncation warning says
+        $rows = \array_slice($rows, 0, $this->config->getMaxRows());
 
         return new RawResult(
             \array_slice($rows, $resolvedQuery->offset, $resolvedQuery->limit),
@@ -81,9 +93,52 @@ class LowStockCoverageQuery implements PresetQueryInterface
     }
 
     /**
+     * Stock of the products sold that are not in the given rows, read by SKU in batches.
+     *
+     * The database compares SKUs without case: a product sold as "abc" and renamed to "ABC" can be in the given rows,
+     * or come back for two SKUs. Each SKU is returned once, as the catalog has it.
+     *
+     * @param array<int,array{dims:array<string,string>,dims_raw:array<string,string|null>,metrics:array<string,float|int|null>}> $stockRows
+     * @param array<string,float> $unitsSold
+     * @return array<int,array{dims:array<string,string>,dims_raw:array<string,string|null>,metrics:array<string,float|int|null>}>
      */
-    private function loadStock(ReportRequestInterface $request, ResolvedQuery $resolvedQuery): RawResult
-    {
+    private function loadMissingStock(
+        ReportRequestInterface $request,
+        ResolvedQuery $resolvedQuery,
+        array $stockRows,
+        array $unitsSold,
+        int &$statements,
+    ): array {
+        // SKUs made of digits only are integers as array keys
+        $known = array_map(static fn (array $row): string => (string) $row['dims_raw']['sku'], $stockRows);
+        $seen = array_fill_keys($known, true);
+        $missing = array_diff(array_map(strval(...), array_keys($unitsSold)), $known);
+
+        $rows = [];
+        foreach (array_chunk($missing, max(1, min(self::SKU_BATCH, $this->config->getMaxRows()))) as $skus) {
+            $filter = new FilterCondition('sku', FilterOperator::IN, $skus);
+            $stock = $this->loadStock($request, $resolvedQuery, [$filter]);
+            $statements += (int) ($stock->meta['sql_query_count'] ?? 0);
+            foreach ($stock->rows as $row) {
+                $sku = (string) $row['dims_raw']['sku'];
+                if (!isset($seen[$sku])) {
+                    $seen[$sku] = true;
+                    $rows[] = $row;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param FilterCondition[] $filters Added to those of the request
+     */
+    private function loadStock(
+        ReportRequestInterface $request,
+        ResolvedQuery $resolvedQuery,
+        array $filters = [],
+    ): RawResult {
         $source = $this->dataSourcePool->get(self::STOCK_SOURCE)
             ?? throw new NoSourceAvailableException(new Phrase('The MySQL data source is not available.'));
 
@@ -91,7 +146,7 @@ class LowStockCoverageQuery implements PresetQueryInterface
             $resolvedQuery->dataset,
             ['qty_on_hand'],
             $this->stockDimensions($resolvedQuery),
-            $resolvedQuery->filters,
+            [...$resolvedQuery->filters, ...$filters],
             null,
             $resolvedQuery->storeIds,
             [],
