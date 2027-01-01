@@ -74,7 +74,7 @@ class ReportRunner implements ReportRunnerInterface
         $execution = $this->resolveExecution($dataset, $request);
 
         $retention = $this->quoteRetention->window($dataset, $request->getStoreIds());
-        $cacheKey = $this->buildCacheKey($request, $plan, $execution['sourceCode'], $retention);
+        $cacheKey = $this->buildCacheKey($request, $dataset, $plan, $execution, $retention);
 
         $computeAndSave = function () use ($request, $dataset, $plan, $execution, $cacheKey, $retention): ReportResultInterface {
             $result = $this->execute($request, $dataset, $plan, $execution, $retention);
@@ -295,16 +295,18 @@ class ReportRunner implements ReportRunnerInterface
 
     /**
      * @param array{main: ResolvedQuery, comparison: ?ResolvedQuery} $plan
+     * @param array{sourceCode: string, isPreset: bool, execute: callable(ResolvedQuery): RawResult} $execution
      */
     private function buildCacheKey(
         ReportRequestInterface $request,
+        Dataset $dataset,
         array $plan,
-        string $sourceCode,
+        array $execution,
         ?QuoteRetentionWindow $retention,
     ): string {
         return $this->resultCache->buildKey(
             $request,
-            $sourceCode,
+            $execution['sourceCode'],
             $this->definitionRegistry->getConfigVersion(),
             $this->config->getCountedStatuses(),
             [
@@ -315,7 +317,7 @@ class ReportRunner implements ReportRunnerInterface
             $this->aclContext->getFingerprint(),
             $this->buildScopeContext($request, $plan['main']->scope),
             [
-                ...$this->resultConfigFingerprint->get(),
+                ...$this->resultConfigFingerprint->get($dataset, $execution['isPreset']),
                 ...($retention === null ? [] : ['quoteRetentionCutoff' => $retention->cutoff->format('Y-m-d')]),
             ],
         );

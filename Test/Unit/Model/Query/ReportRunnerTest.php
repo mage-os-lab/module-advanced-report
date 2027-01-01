@@ -8,6 +8,7 @@ use ArrayObject;
 use DateTimeImmutable;
 use LogicException;
 use Magento\Framework\App\Cache\StateInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Locale\ResolverInterface as LocaleResolverInterface;
 use Magento\Framework\Lock\LockManagerInterface;
@@ -59,6 +60,7 @@ use MageOS\AdvancedReport\Model\Query\ResultCacheWriteGuard;
 use MageOS\AdvancedReport\Model\Query\ResultConfigFingerprint;
 use MageOS\AdvancedReport\Model\Query\SortOrder;
 use MageOS\AdvancedReport\Model\Query\SourceResolver;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Model\Security\AclContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\Rule\InvocationOrder;
@@ -268,6 +270,33 @@ final class ReportRunnerTest extends TestCase
             'resultCache' => $resultCache,
             'resultConfigFingerprint' => $fingerprint,
         ])->run($this->buildRequest());
+    }
+
+    public function testItServesACachedReportWithoutReadingStatusesWhenTheyWereChosen(): void
+    {
+        $config = $this->createStub(Config::class);
+        $config->method('getCountedStatuses')->willReturn(['complete']);
+        $canceledStatuses = $this->createMock(CanceledStatuses::class);
+        $canceledStatuses->expects(self::never())->method('get');
+        $resultCache = $this->createStub(ResultCache::class);
+        $resultCache->method('buildKey')->willReturn('cache-key');
+        $resultCache->method('load')->willReturn($this->cachePayload());
+
+        $result = $this->buildCurrencyRunner(
+            $this->buildResolvedQuery(['net_sales']),
+            null,
+            $this->executingSource(self::never()),
+            [
+                'resultCache' => $resultCache,
+                'resultConfigFingerprint' => new ResultConfigFingerprint(
+                    $config,
+                    $this->createStub(ScopeConfigInterface::class),
+                    $canceledStatuses
+                ),
+            ],
+        )->run($this->buildRequest());
+
+        self::assertTrue($result->isCached());
     }
 
     public function testItPassesThePlannedScopeContextToTheResultCacheKey(): void
