@@ -78,6 +78,8 @@ class LowStockCoverageQuery implements PresetQueryInterface
             }
         }
         usort($rows, $this->compareCoverage(...));
+        // the stock read by SKU comes on top of max_rows: keep the lowest coverage, as the truncation warning says
+        $rows = \array_slice($rows, 0, $this->config->getMaxRows());
 
         return new RawResult(
             \array_slice($rows, $resolvedQuery->offset, $resolvedQuery->limit),
@@ -93,6 +95,9 @@ class LowStockCoverageQuery implements PresetQueryInterface
     /**
      * Stock of the products sold that are not in the given rows, read by SKU in batches.
      *
+     * The database compares SKUs without case: a product sold as "abc" and renamed to "ABC" can be in the given rows,
+     * or come back for two SKUs. Each SKU is returned once, as the catalog has it.
+     *
      * @param array<int,array{dims:array<string,string>,dims_raw:array<string,string|null>,metrics:array<string,float|int|null>}> $stockRows
      * @param array<string,float> $unitsSold
      * @return array<int,array{dims:array<string,string>,dims_raw:array<string,string|null>,metrics:array<string,float|int|null>}>
@@ -106,6 +111,7 @@ class LowStockCoverageQuery implements PresetQueryInterface
     ): array {
         // SKUs made of digits only are integers as array keys
         $known = array_map(static fn (array $row): string => (string) $row['dims_raw']['sku'], $stockRows);
+        $seen = array_fill_keys($known, true);
         $missing = array_diff(array_map(strval(...), array_keys($unitsSold)), $known);
 
         $rows = [];
@@ -113,7 +119,13 @@ class LowStockCoverageQuery implements PresetQueryInterface
             $filter = new FilterCondition('sku', FilterOperator::IN, $skus);
             $stock = $this->loadStock($request, $resolvedQuery, [$filter]);
             $statements += (int) ($stock->meta['sql_query_count'] ?? 0);
-            array_push($rows, ...$stock->rows);
+            foreach ($stock->rows as $row) {
+                $sku = (string) $row['dims_raw']['sku'];
+                if (!isset($seen[$sku])) {
+                    $seen[$sku] = true;
+                    $rows[] = $row;
+                }
+            }
         }
 
         return $rows;
