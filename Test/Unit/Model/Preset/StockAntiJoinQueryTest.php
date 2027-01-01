@@ -33,6 +33,7 @@ use MageOS\AdvancedReport\Model\Query\RawResult;
 use MageOS\AdvancedReport\Model\Query\ReportScope;
 use MageOS\AdvancedReport\Model\Query\ResolvedQuery;
 use MageOS\AdvancedReport\Model\Query\SortOrder;
+use MageOS\AdvancedReport\Model\ResourceModel\CanceledStatuses;
 use MageOS\AdvancedReport\Model\Stock\StockSelectProvider;
 use MageOS\AdvancedReport\Test\Unit\Helper\SelectTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -301,12 +302,14 @@ final class StockAntiJoinQueryTest extends TestCase
         $resolver->method('resolve')->willReturn(['5' => 'Widget']);
         $applier = new DimensionLabelApplier(new LabelResolverPool([ProductNameLabelResolver::class => $resolver]));
 
+        $canceledStatuses = $this->createStub(CanceledStatuses::class);
+        $canceledStatuses->method('get')->willReturn(['canceled']);
         return $this->query = new $class(
             new ReportConnection($resource, $config),
             $config,
             $stock,
             $guardrails,
-            new CountedStatusCondition($config),
+            new CountedStatusCondition($config, $canceledStatuses),
             $applier,
             new FieldExpressionResolver(),
             new UserFilterBuilder()

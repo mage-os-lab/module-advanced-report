@@ -11,7 +11,7 @@ use MageOS\AdvancedReport\Model\Query\ResolvedQuery;
 /**
  * Never sold: enabled products with no order item row at all (any order status, parent or child).
  */
-final class NeverSoldQuery extends AbstractStockAntiJoinQuery
+final class NeverSoldQuery extends AbstractStockAntiJoinQuery implements IgnoresOrderStatusInterface
 {
     protected function applyPredicate(AdapterInterface $connection, Select $select, ResolvedQuery $resolvedQuery): void
     {

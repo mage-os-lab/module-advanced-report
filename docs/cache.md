@@ -19,12 +19,21 @@ report category is. Costs and safeguards are in [performance](performance.md).
 | Locale | the admin locale |
 | ACL context | `AclContext::getFingerprint()`: users with different permissions never share an entry, see [security](security.md#cache) |
 | Scope fingerprint | the timezone(s) of the scope, the first day of week and the base currencies of the stores, so changing a store timezone, first day or base currency produces a new key |
-| Result config | `ResultConfigFingerprint`: report attributes (sorted), dead stock days, max rows, report connection name, `cataloginventory/item_options/min_qty`, `carts/abandoned_after_hours` and `carts/recent_cart_hours` |
+| Result config | `ResultConfigFingerprint`: report attributes (sorted), dead stock days, max rows, report connection name, `cataloginventory/item_options/min_qty`, `carts/abandoned_after_hours` and `carts/recent_cart_hours`; for reports that depend on them, also the order statuses left out by default |
 
 The result-config component holds the settings that change the result itself. The query timeout and the two cache TTLs are
 left out on purpose: they change how a report runs or how long an entry lives, never its content, so changing them keeps the
 existing entries valid (`ResultConfigKeyTest::testItKeepsServingTheCachedEntryWhenOnlyTheQueryTimeoutChanges`). The component
 is global: a `min_qty` change gives every report, sales reports included, a new key.
+
+The order statuses left out by default (`canceled` and the statuses assigned only to the *Canceled* state) are read from the
+database through the report connection, so they are in the key only when `sales/counted_statuses` is empty and the report
+depends on them:
+
+- a preset query always depends on them, unless it implements `IgnoresOrderStatusInterface`; its dataset and metrics are not
+  looked at;
+- any other report depends on them when its dataset has the `counted_status` implicit filter, or when a requested metric,
+  dimension or filter uses the `first_order` expression provider.
 
 Each setting is proven to produce a new key by `ResultConfigKeyTest` (report attributes, dead stock days, max rows,
 inventory `min_qty`, connection name).
@@ -38,6 +47,9 @@ The key covers the merged XML definitions, not the PHP and SQL behind them. A ch
 provider or in `di.xml` (for example the cart email fallback of `CartConditionBuilder`, the dynamic bundle rollup, the first
 order expression, the credit memo excluded states or the timezone fallback branch) does not change the key: after upgrading
 the module, run `bin/magento cache:clean advanced_report`, or stale entries keep being served until their TTL.
+
+A custom expression or base select provider that reads the counted statuses is not recognized on a dataset without the
+`counted_status` implicit filter: after changing the status assignments, clean the `advanced_report` cache.
 
 ## TTL
 

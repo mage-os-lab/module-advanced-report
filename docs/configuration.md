@@ -5,7 +5,7 @@ Stores > Configuration > Advanced Report > Configuration (default scope only).
 | Path | Default | Description |
 |---|---|---|
 | `mageos_advancedreport/general/enabled` | `1` | Disables the admin menu and the controllers when set to No. |
-| `mageos_advancedreport/sales/counted_statuses` | empty | Order statuses counted as sales. Empty means every status except `canceled`. |
+| `mageos_advancedreport/sales/counted_statuses` | empty | Order statuses counted as sales. Empty means every status except `canceled` and the statuses assigned only to the *Canceled* state. |
 | `mageos_advancedreport/catalog/dead_stock_days` | `90` | Days without sales after which in-stock products are flagged as dead stock. |
 | `mageos_advancedreport/catalog/report_attributes` | empty | Extra product attributes exposed as `attr_<code>` dimensions of the `sales_items` dataset. |
 | `mageos_advancedreport/carts/abandoned_after_hours` | `24` | Hours without activity after which an active cart with items and an email is abandoned. |

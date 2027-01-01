@@ -128,7 +128,7 @@
 "Export Reports","Export Reports"
 "Disables the Advanced Report admin menu, controllers and cron jobs when set to No.","Disables the Advanced Report admin menu, controllers and cron jobs when set to No."
 "Order Statuses Counted as Sales","Order Statuses Counted as Sales"
-"Order statuses included in sales metrics. Leave empty to count every status except ""Canceled"".","Order statuses included in sales metrics. Leave empty to count every status except ""Canceled""."
+"Order statuses included in sales metrics. Leave empty to count every status except ""Canceled"" and the statuses assigned only to the ""Canceled"" state.","Order statuses included in sales metrics. Leave empty to count every status except ""Canceled"" and the statuses assigned only to the ""Canceled"" state."
 "Dead Stock Threshold (days)","Dead Stock Threshold (days)"
 "Number of days without sales after which in-stock products are flagged as dead stock.","Number of days without sales after which in-stock products are flagged as dead stock."
 "Additional Product Attributes","Additional Product Attributes"

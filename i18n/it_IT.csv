@@ -128,7 +128,7 @@
 "Export Reports","Esporta report"
 "Disables the Advanced Report admin menu, controllers and cron jobs when set to No.","Se impostato su No, disattiva il menu admin, i controller e i cron job di Advanced Report."
 "Order Statuses Counted as Sales","Stati ordine conteggiati come vendite"
-"Order statuses included in sales metrics. Leave empty to count every status except ""Canceled"".","Stati ordine inclusi nelle metriche di vendita. Lascia vuoto per contare tutti gli stati tranne ""Annullato""."
+"Order statuses included in sales metrics. Leave empty to count every status except ""Canceled"" and the statuses assigned only to the ""Canceled"" state.","Stati ordine inclusi nelle metriche di vendita. Lascia vuoto per contare tutti gli stati tranne ""Annullato"" e gli stati assegnati solo allo stato ordine ""Annullato""."
 "Dead Stock Threshold (days)","Soglia di giacenza ferma (giorni)"
 "Number of days without sales after which in-stock products are flagged as dead stock.","Numero di giorni senza vendite dopo i quali i prodotti disponibili sono segnalati come giacenza ferma."
 "Additional Product Attributes","Attributi prodotto aggiuntivi"

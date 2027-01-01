@@ -55,7 +55,7 @@ class Config
     /**
      * Order statuses counted as sales, trimmed, without empty values.
      *
-     * Empty means "all statuses except canceled" (interpreted by callers).
+     * Empty means "all statuses except canceled and those only assigned to the canceled state" (applied by callers).
      *
      * @return array<int,string>
      */
