@@ -62,9 +62,9 @@ class ResultConfigFingerprint
         if ($this->config->getCountedStatuses() !== []) {
             return false;
         }
-        // a preset query reads what it wants, whatever its dataset declares: low and dead stock read orders
-        if ($presetQuery !== null && !$presetQuery instanceof IgnoresOrderStatusInterface) {
-            return true;
+        // a preset query reads what it wants, whatever its dataset and metrics declare: only its marker can tell
+        if ($presetQuery !== null) {
+            return !$presetQuery instanceof IgnoresOrderStatusInterface;
         }
 
         return isset($query->dataset->implicitFilters[ImplicitFilterPool::COUNTED_STATUS])

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MageOS\AdvancedReport\Test\Unit\Model\Query;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use MageOS\AdvancedReport\Api\Data\ReportRequestInterface;
 use MageOS\AdvancedReport\Api\PresetQueryInterface;
 use MageOS\AdvancedReport\Model\Config;
 use MageOS\AdvancedReport\Model\Definition\AggregateFunction;
@@ -16,10 +17,12 @@ use MageOS\AdvancedReport\Model\Definition\FilterOperator;
 use MageOS\AdvancedReport\Model\Definition\Metric;
 use MageOS\AdvancedReport\Model\Definition\SourceMapping;
 use MageOS\AdvancedReport\Model\Preset\DeadStockQuery;
+use MageOS\AdvancedReport\Model\Preset\IgnoresOrderStatusInterface;
 use MageOS\AdvancedReport\Model\Preset\LowStockCoverageQuery;
 use MageOS\AdvancedReport\Model\Preset\NeverSoldQuery;
 use MageOS\AdvancedReport\Model\Query\DimensionSelection;
 use MageOS\AdvancedReport\Model\Query\FilterCondition;
+use MageOS\AdvancedReport\Model\Query\RawResult;
 use MageOS\AdvancedReport\Model\Query\ReportScope;
 use MageOS\AdvancedReport\Model\Query\ResolvedQuery;
 use MageOS\AdvancedReport\Model\Query\ResultConfigFingerprint;
@@ -112,6 +115,7 @@ final class ResultConfigFingerprintTest extends TestCase
             'low stock' => ['catalog_stock', LowStockCoverageQuery::class, [], true],
             'dead stock' => ['catalog_stock', DeadStockQuery::class, [], true],
             'never sold' => ['catalog_stock', NeverSoldQuery::class, [], false],
+            'never sold, dataset with counted statuses' => ['sales_orders', NeverSoldQuery::class, [], false],
             'stock' => ['catalog_stock', null, [], false],
             'search terms' => ['search_terms', null, [], false],
             'carts' => ['carts', null, [], false],
@@ -126,7 +130,7 @@ final class ResultConfigFingerprintTest extends TestCase
      * @param string[] $filters
      */
     #[DataProvider('firstOrderQueries')]
-    public function testItReadsTheCanceledStatusesWhenTheQueryUsesAFirstOrderField(
+    public function testAFirstOrderFieldOfTheQueryCountsOnlyWithoutAPresetQuery(
         array $metrics,
         array $dimensions,
         array $filters,
@@ -173,7 +177,24 @@ final class ResultConfigFingerprintTest extends TestCase
             )
         );
 
-        self::assertSame($expected, isset($this->buildFingerprint([], '0')->get($query, null)['canceledStatuses']));
+        $fingerprint = $this->buildFingerprint([], '0');
+
+        self::assertSame($expected, isset($fingerprint->get($query, null)['canceledStatuses']));
+        self::assertArrayNotHasKey('canceledStatuses', $fingerprint->get($query, $this->markedPresetQuery()));
+        self::assertArrayHasKey(
+            'canceledStatuses',
+            $fingerprint->get($query, $this->createStub(PresetQueryInterface::class))
+        );
+    }
+
+    private function markedPresetQuery(): PresetQueryInterface
+    {
+        return new class() implements PresetQueryInterface, IgnoresOrderStatusInterface {
+            public function execute(ReportRequestInterface $request, ResolvedQuery $resolvedQuery): RawResult
+            {
+                return new RawResult(rows: [], totals: ['metrics' => []], totalRowCount: 0);
+            }
+        };
     }
 
     /**
