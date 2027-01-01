@@ -22,6 +22,7 @@ use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use MageOS\AdvancedReport\Api\Data\ReportRequestInterface;
 use MageOS\AdvancedReport\Model\Cache\Type as CacheType;
+use MageOS\AdvancedReport\Model\Query\QueryPlanner;
 use MageOS\AdvancedReport\Model\Query\ReportRequestFactory;
 use MageOS\AdvancedReport\Model\Query\ReportRunner;
 use MageOS\AdvancedReport\Model\Query\ResultCache;
@@ -112,6 +113,7 @@ final class ResultConfigKeyTest extends TestCase
         $fingerprint = $objectManager->get(ResultConfigFingerprint::class);
         $resultCache = $objectManager->get(ResultCache::class);
         $request = $this->request();
+        $query = $objectManager->get(QueryPlanner::class)->plan($request)['main'];
         $path = 'mageos_advancedreport/performance/connection_name';
         $scopeConfig = $objectManager->get(MutableScopeConfigInterface::class);
         $original = $scopeConfig->getValue($path);
@@ -124,7 +126,7 @@ final class ResultConfigKeyTest extends TestCase
             'en_US',
             '',
             [],
-            $fingerprint->get()
+            $fingerprint->get($query, null)
         );
 
         $before = $buildKey();

@@ -10,6 +10,7 @@ use Magento\Framework\Locale\ResolverInterface as LocaleResolverInterface;
 use Magento\Framework\Phrase;
 use MageOS\AdvancedReport\Api\Data\ReportRequestInterface;
 use MageOS\AdvancedReport\Api\Data\ReportResultInterface;
+use MageOS\AdvancedReport\Api\PresetQueryInterface;
 use MageOS\AdvancedReport\Api\ReportRunnerInterface;
 use MageOS\AdvancedReport\Model\Config;
 use MageOS\AdvancedReport\Model\DataSource\CurrencyProbeInterface;
@@ -74,7 +75,7 @@ class ReportRunner implements ReportRunnerInterface
         $execution = $this->resolveExecution($dataset, $request);
 
         $retention = $this->quoteRetention->window($dataset, $request->getStoreIds());
-        $cacheKey = $this->buildCacheKey($request, $dataset, $plan, $execution, $retention);
+        $cacheKey = $this->buildCacheKey($request, $plan, $execution, $retention);
 
         $computeAndSave = function () use ($request, $dataset, $plan, $execution, $cacheKey, $retention): ReportResultInterface {
             $result = $this->execute($request, $dataset, $plan, $execution, $retention);
@@ -98,7 +99,7 @@ class ReportRunner implements ReportRunnerInterface
 
     /**
      * @param array{main: ResolvedQuery, comparison: ?ResolvedQuery} $plan
-     * @param array{sourceCode: string, isPreset: bool, execute: callable(ResolvedQuery): RawResult} $execution
+     * @param array{sourceCode: string, presetQuery: ?PresetQueryInterface, execute: callable(ResolvedQuery): RawResult} $execution
      */
     private function execute(
         ReportRequestInterface $request,
@@ -126,7 +127,7 @@ class ReportRunner implements ReportRunnerInterface
         $mainExecutionQuery = $isBucketRequest ? $this->withPaging($mainQuery, null, 0) : $mainQuery;
 
         $probeStatements = 0;
-        $probedCurrencies = $execution['isPreset']
+        $probedCurrencies = $execution['presetQuery'] !== null
             ? []
             : $this->probeBaseCurrencies($request, $dataset, $plan, $probeStatements);
 
@@ -266,7 +267,7 @@ class ReportRunner implements ReportRunnerInterface
     }
 
     /**
-     * @return array{sourceCode: string, isPreset: bool, execute: callable(ResolvedQuery): RawResult}
+     * @return array{sourceCode: string, presetQuery: ?PresetQueryInterface, execute: callable(ResolvedQuery): RawResult}
      */
     private function resolveExecution(Dataset $dataset, ReportRequestInterface $request): array
     {
@@ -278,7 +279,7 @@ class ReportRunner implements ReportRunnerInterface
 
                 return [
                     'sourceCode' => $preset->code,
-                    'isPreset' => true,
+                    'presetQuery' => $presetQuery,
                     'execute' => static fn (ResolvedQuery $query): RawResult => $presetQuery->execute($request, $query),
                 ];
             }
@@ -288,18 +289,17 @@ class ReportRunner implements ReportRunnerInterface
 
         return [
             'sourceCode' => $source->getCode(),
-            'isPreset' => false,
+            'presetQuery' => null,
             'execute' => static fn (ResolvedQuery $query): RawResult => $source->execute($request, $query),
         ];
     }
 
     /**
      * @param array{main: ResolvedQuery, comparison: ?ResolvedQuery} $plan
-     * @param array{sourceCode: string, isPreset: bool, execute: callable(ResolvedQuery): RawResult} $execution
+     * @param array{sourceCode: string, presetQuery: ?PresetQueryInterface, execute: callable(ResolvedQuery): RawResult} $execution
      */
     private function buildCacheKey(
         ReportRequestInterface $request,
-        Dataset $dataset,
         array $plan,
         array $execution,
         ?QuoteRetentionWindow $retention,
@@ -317,7 +317,7 @@ class ReportRunner implements ReportRunnerInterface
             $this->aclContext->getFingerprint(),
             $this->buildScopeContext($request, $plan['main']->scope),
             [
-                ...$this->resultConfigFingerprint->get($dataset, $execution['isPreset']),
+                ...$this->resultConfigFingerprint->get($plan['main'], $execution['presetQuery']),
                 ...($retention === null ? [] : ['quoteRetentionCutoff' => $retention->cutoff->format('Y-m-d')]),
             ],
         );

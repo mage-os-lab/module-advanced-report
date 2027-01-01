@@ -27,8 +27,10 @@ use MageOS\AdvancedReport\Model\Definition\FieldType;
 use MageOS\AdvancedReport\Model\Definition\Granularity;
 use MageOS\AdvancedReport\Model\Definition\Metric;
 use MageOS\AdvancedReport\Model\Definition\Preset;
+use MageOS\AdvancedReport\Model\Definition\SourceMapping;
 use MageOS\AdvancedReport\Model\Label\LabelResolverPool;
 use MageOS\AdvancedReport\Model\Preset\LowStockCoverageQuery;
+use MageOS\AdvancedReport\Model\Preset\NeverSoldQuery;
 use MageOS\AdvancedReport\Model\Preset\PresetQueryPool;
 use MageOS\AdvancedReport\Model\Query\BaseCurrencyChecker;
 use MageOS\AdvancedReport\Model\Query\ColumnMetadataBuilder;
@@ -297,6 +299,63 @@ final class ReportRunnerTest extends TestCase
         )->run($this->buildRequest());
 
         self::assertTrue($result->isCached());
+    }
+
+    public function testItServesACachedNeverSoldReportWithoutReadingStatuses(): void
+    {
+        $preset = new Preset(
+            code: 'never_sold',
+            area: 'catalog',
+            label: 'Never sold',
+            dataset: 'sales_items',
+            metrics: ['net_sales'],
+            dimensions: [],
+            filters: [],
+            sort: [],
+            compareTo: 'none',
+            dateRange: null,
+            sources: [],
+            presetQuery: NeverSoldQuery::class,
+        );
+        $definitionRegistry = $this->createStub(DefinitionRegistry::class);
+        $definitionRegistry->method('getDataset')->willReturn($this->dataset);
+        $definitionRegistry->method('getConfigVersion')->willReturn('config-v1');
+        $definitionRegistry->method('getPreset')->willReturn($preset);
+        $presetQueryPool = $this->createStub(PresetQueryPool::class);
+        $presetQueryPool->method('get')
+            ->willReturn((new \ReflectionClass(NeverSoldQuery::class))->newInstanceWithoutConstructor());
+
+        $this->assertServedFromCacheWithoutReadingStatuses(
+            $this->buildRequest(preset: 'never_sold'),
+            ['definitionRegistry' => $definitionRegistry, 'presetQueryPool' => $presetQueryPool]
+        );
+    }
+
+    public function testItServesACachedReportWithoutReadingStatusesWhenItsFirstOrderFieldIsNotRequested(): void
+    {
+        $dataset = $this->dataset;
+        $this->dataset = new Dataset(
+            code: $dataset->code,
+            label: $dataset->label,
+            aclResource: $dataset->aclResource,
+            area: $dataset->area,
+            dateless: $dataset->dateless,
+            baseTable: $dataset->baseTable,
+            baseAlias: $dataset->baseAlias,
+            baseProvider: $dataset->baseProvider,
+            implicitFilters: [],
+            fields: $dataset->fields + ['is_first_order' => new Field(
+                'is_first_order',
+                'Is first order',
+                FieldType::BOOLEAN,
+                ['mysql' => new SourceMapping(expressionProvider: 'first_order')]
+            )],
+            joins: $dataset->joins,
+            metrics: $dataset->metrics,
+            dimensions: $dataset->dimensions,
+        );
+
+        $this->assertServedFromCacheWithoutReadingStatuses($this->buildRequest());
     }
 
     public function testItPassesThePlannedScopeContextToTheResultCacheKey(): void
@@ -1086,6 +1145,35 @@ final class ReportRunnerTest extends TestCase
             [$resultCacheLock->getLockName('outer-key'), $resultCacheLock->getLockName('inner-key')],
             $locked,
         );
+    }
+
+    /**
+     * @param array<string,mixed> $overrides
+     */
+    private function assertServedFromCacheWithoutReadingStatuses(ReportRequestInterface $request, array $overrides = []): void
+    {
+        $canceledStatuses = $this->createMock(CanceledStatuses::class);
+        $canceledStatuses->expects(self::never())->method('get');
+        $resultCache = $this->createStub(ResultCache::class);
+        $resultCache->method('buildKey')->willReturn('cache-key');
+        $resultCache->method('load')->willReturn($this->cachePayload());
+
+        $result = $this->buildCurrencyRunner(
+            $this->buildResolvedQuery(['net_sales']),
+            null,
+            $this->executingSource(self::never()),
+            [
+                ...$overrides,
+                'resultCache' => $resultCache,
+                'resultConfigFingerprint' => new ResultConfigFingerprint(
+                    $this->config,
+                    $this->createStub(ScopeConfigInterface::class),
+                    $canceledStatuses
+                ),
+            ],
+        )->run($request);
+
+        self::assertTrue($result->isCached());
     }
 
     private function executingSource(InvocationOrder $expectedCalls): DataSourceInterface
