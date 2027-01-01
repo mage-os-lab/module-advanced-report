@@ -21,7 +21,7 @@
                 <label>Sales</label>
                 <field id="counted_statuses" translate="label comment" type="multiselect" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
                     <label>Order Statuses Counted as Sales</label>
-                    <comment>Order statuses included in sales metrics. Leave empty to count every status except "Canceled".</comment>
+                    <comment>Order statuses included in sales metrics. Leave empty to count every status except "Canceled" and the statuses assigned only to the "Canceled" state.</comment>
                     <source_model>MageOS\AdvancedReport\Model\Config\Source\OrderStatuses</source_model>
                     <can_be_empty>1</can_be_empty>
                 </field>

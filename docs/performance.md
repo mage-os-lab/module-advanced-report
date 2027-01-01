@@ -18,7 +18,12 @@ Reports are live queries on the order tables. The runner counts every module-iss
 | Date bucket request (`order_date` dimension, merged in PHP) | 2 | page + totals; the page is unpaged: the whole range up to `max_rows` rows. |
 | `dead_stock`, `never_sold` (anti-join presets) | 2 | page + totals (the row count comes from the totals statement). |
 | `low_stock_coverage` | stock execution + the nested sales run | the nested run reports its own count. |
-| Warm result (served from cache) | 0 | `sql_query_count = 0`; the cold values are kept in `meta.cached_sql_query_count` / `meta.cached_sql_time_ms`. |
+| Warm result (served from cache) | 0 | `sql_query_count = 0`; the cold values are kept in `meta.cached_sql_query_count` / `meta.cached_sql_time_ms`. The status lookup below can still run. |
+
+The lookup of the order statuses left out by default is not in these counts. It is one small statement on
+`sales_order_status_state`, run at most once per PHP process, and only when `sales/counted_statuses` is empty and the report
+depends on those statuses. The cache key needs its result, so it also runs when the report is then served from the cache
+(see [cache](cache.md#key)).
 
 What pagination does and does not limit: the page `LIMIT` bounds the rows transferred to PHP, not the work of the
 database. The grouped aggregation still reads and groups every row of the period; page 2 costs as much as page 1 (plus the
@@ -134,7 +139,8 @@ A CLI process has no admin session, so `advanced-report:benchmark` runs under a 
 
 Each scenario is run `--repeat` times cold (cache bypassed) and then `--repeat` times warm. Columns: cold median and p95,
 SQL statements (cold), rows examined (sum of `Handler_read_*` deltas, `n/a` when the server does not expose them),
-warm median, warm SQL statements (expected 0), peak PHP memory. Scenario codes are `preset:range:store:compare`.
+warm median, warm SQL statements (expected 0, the status lookup is not counted), peak PHP memory. Scenario codes are
+`preset:range:store:compare`.
 
 ## Budgets
 
